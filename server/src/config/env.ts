@@ -17,6 +17,8 @@ export const env = {
 
   REDIS_PASSWORD: process.env.REDIS_PASSWORD || undefined,
 
+  REDIS_TLS: process.env.REDIS_TLS === "true",
+
   DEV_USER_EMAIL: process.env.DEV_USER_EMAIL || "demo@reachinbox.local",
   DEV_USER_NAME: process.env.DEV_USER_NAME || "ReachInbox Demo User",
 
@@ -48,4 +50,7 @@ export const env = {
   JWT_SECRET: process.env.JWT_SECRET || "",
 
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",
+
+  RESEND_API_KEY: process.env.RESEND_API_KEY || "",
+  RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL || "",
 };
