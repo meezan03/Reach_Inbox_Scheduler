@@ -8,7 +8,8 @@
  *
  * 🟢 You can import this file directly.
  */
-export type * from './models/User'
-export type * from './models/Campaign'
-export type * from './models/Email'
-export type * from './commonInputTypes'
+export type * from './models/User.js'
+export type * from './models/Campaign.js'
+export type * from './models/Email.js'
+export type * from './models/SlackConnection.js'
+export type * from './commonInputTypes.js'

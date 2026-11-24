@@ -16,10 +16,10 @@
  */
 
 import * as runtime from "@prisma/client/runtime/client"
-import type * as Prisma from "../models"
-import { type PrismaClient } from "./class"
+import type * as Prisma from "../models.js"
+import { type PrismaClient } from "./class.js"
 
-export type * from '../models'
+export type * from '../models.js'
 
 export type DMMF = typeof runtime.DMMF
 
@@ -399,7 +399,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   User: 'User',
   Campaign: 'Campaign',
-  Email: 'Email'
+  Email: 'Email',
+  SlackConnection: 'SlackConnection'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -415,7 +416,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "campaign" | "email"
+    modelProps: "user" | "campaign" | "email" | "slackConnection"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -641,6 +642,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SlackConnection: {
+      payload: Prisma.$SlackConnectionPayload<ExtArgs>
+      fields: Prisma.SlackConnectionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SlackConnectionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SlackConnectionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload>
+        }
+        findFirst: {
+          args: Prisma.SlackConnectionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SlackConnectionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload>
+        }
+        findMany: {
+          args: Prisma.SlackConnectionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload>[]
+        }
+        create: {
+          args: Prisma.SlackConnectionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload>
+        }
+        createMany: {
+          args: Prisma.SlackConnectionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SlackConnectionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload>[]
+        }
+        delete: {
+          args: Prisma.SlackConnectionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload>
+        }
+        update: {
+          args: Prisma.SlackConnectionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload>
+        }
+        deleteMany: {
+          args: Prisma.SlackConnectionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SlackConnectionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SlackConnectionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload>[]
+        }
+        upsert: {
+          args: Prisma.SlackConnectionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackConnectionPayload>
+        }
+        aggregate: {
+          args: Prisma.SlackConnectionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSlackConnection>
+        }
+        groupBy: {
+          args: Prisma.SlackConnectionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackConnectionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SlackConnectionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackConnectionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -722,6 +797,21 @@ export const EmailScalarFieldEnum = {
 } as const
 
 export type EmailScalarFieldEnum = (typeof EmailScalarFieldEnum)[keyof typeof EmailScalarFieldEnum]
+
+
+export const SlackConnectionScalarFieldEnum = {
+  id: 'id',
+  teamId: 'teamId',
+  teamName: 'teamName',
+  botToken: 'botToken',
+  botUserId: 'botUserId',
+  scope: 'scope',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  userId: 'userId'
+} as const
+
+export type SlackConnectionScalarFieldEnum = (typeof SlackConnectionScalarFieldEnum)[keyof typeof SlackConnectionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -977,6 +1067,7 @@ export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   campaign?: Prisma.CampaignOmit
   email?: Prisma.EmailOmit
+  slackConnection?: Prisma.SlackConnectionOmit
 }
 
 /* Types for Logging */
