@@ -6,6 +6,27 @@ import { env } from "../config/env";
 import { sendEmail } from "../services/mail.service";
 import type { EmailJobData } from "../queues/email.queue";
 import { checkEmailRateLimit } from "../services/rate-limit.service";
+import { indexEmail } from "../services/elasticsearch.service";
+
+// Best-effort Elasticsearch synchronization.
+// Search indexing errors must never interrupt email delivery.
+async function syncEmailToSearch(emailId: string) {
+  try {
+    const email = await prisma.email.findUnique({
+      where: { id: emailId },
+    });
+
+    if (!email) {
+      console.warn("Email not found for Elasticsearch sync:", emailId);
+      return;
+    }
+
+    await indexEmail(email);
+    console.log("Elasticsearch synced:", emailId, email.status);
+  } catch (error) {
+    console.error("Elasticsearch sync failed:", emailId, error);
+  }
+}
 
 export const emailWorker = new Worker<EmailJobData>(
   "email-queue",
@@ -13,20 +34,26 @@ export const emailWorker = new Worker<EmailJobData>(
     const { emailId, recipient, subject, body } = job.data;
 
     // Check global and per-sender hourly limits.
+    console.log("WORKER PICKED JOB:", emailId);
+    console.log("CHECKING RATE LIMIT...");
+
     const rateLimit = await checkEmailRateLimit(job.data.senderId, emailId);
+
+    console.log("RATE LIMIT DECISION:", rateLimit);
 
     if (!rateLimit.allowed) {
       const retryAt = Date.now() + rateLimit.retryAfterMs;
 
       console.log(
-        `Rate limit reached. Rescheduling email ${emailId} for ${new Date(retryAt).toISOString()}`
+        `Rate limit reached. Rescheduling email ${emailId} for ${new Date(retryAt).toISOString()}`,
       );
 
       await sendSlackRateLimitNotification(
         job.data.senderId,
         emailId,
-        rateLimit.retryAfterMs
+        rateLimit.retryAfterMs,
       );
+
       await job.moveToDelayed(retryAt, job.token!);
       throw new DelayedError();
     }
@@ -51,6 +78,9 @@ export const emailWorker = new Worker<EmailJobData>(
       return { skipped: true, emailId };
     }
 
+    // Sync PROCESSING status.
+    await syncEmailToSearch(emailId);
+
     try {
       const result = await sendEmail(recipient, subject, body);
 
@@ -62,6 +92,9 @@ export const emailWorker = new Worker<EmailJobData>(
           errorMessage: null,
         },
       });
+
+      // Sync SENT status.
+      await syncEmailToSearch(emailId);
 
       console.log("Email sent successfully!");
       console.log("Message ID:", result.messageId);
@@ -88,6 +121,9 @@ export const emailWorker = new Worker<EmailJobData>(
           errorMessage: message,
         },
       });
+
+      // Sync FAILED or rescheduled SCHEDULED status.
+      await syncEmailToSearch(emailId);
 
       console.error("Email delivery failed:", message);
       throw error;

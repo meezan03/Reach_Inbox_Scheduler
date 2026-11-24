@@ -1,4 +1,3 @@
-
 import { Queue } from "bullmq";
 import { redisConnection } from "../config/redis";
 import { env } from "../config/env";

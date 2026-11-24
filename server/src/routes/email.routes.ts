@@ -1,3 +1,4 @@
+import { searchEmails } from "../services/elasticsearch.service";
 import { Router } from "express";
 import { z } from "zod";
 
@@ -11,10 +12,12 @@ const createEmailSchema = z.object({
   recipient: z.string().email("Enter a valid recipient email"),
   subject: z.string().trim().min(1).max(255),
   body: z.string().trim().min(1),
-  scheduledAt: z.coerce.date().refine(
-    (date) => date.getTime() > Date.now(),
-    "Scheduled time must be in the future"
-  ),
+  scheduledAt: z.coerce
+    .date()
+    .refine(
+      (date) => date.getTime() > Date.now(),
+      "Scheduled time must be in the future",
+    ),
 });
 
 // POST /api/emails
@@ -94,6 +97,42 @@ router.post("/", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Could not schedule email",
+    });
+  }
+});
+
+// GET /api/emails/search?q=test&status=SENT
+router.get("/search", async (req, res) => {
+  try {
+    const user = await getDevelopmentUser();
+
+    const q = String(req.query.q || "");
+    const status = req.query.status
+      ? String(req.query.status).toUpperCase()
+      : undefined;
+
+    const allowedStatuses = ["SCHEDULED", "PROCESSING", "SENT", "FAILED"];
+
+    if (status && !allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid email status",
+      });
+    }
+
+    const results = await searchEmails(user.id, q, status);
+
+    return res.status(200).json({
+      success: true,
+      count: results.length,
+      data: results,
+    });
+  } catch (error) {
+    console.error("Email search error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Email search failed",
     });
   }
 });
