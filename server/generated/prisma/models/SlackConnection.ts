@@ -28,7 +28,9 @@ export type SlackConnectionMinAggregateOutputType = {
   id: string | null
   teamId: string | null
   teamName: string | null
-  botToken: string | null
+  encryptedBotToken: string | null
+  encryptionIv: string | null
+  encryptionTag: string | null
   botUserId: string | null
   scope: string | null
   createdAt: Date | null
@@ -40,7 +42,9 @@ export type SlackConnectionMaxAggregateOutputType = {
   id: string | null
   teamId: string | null
   teamName: string | null
-  botToken: string | null
+  encryptedBotToken: string | null
+  encryptionIv: string | null
+  encryptionTag: string | null
   botUserId: string | null
   scope: string | null
   createdAt: Date | null
@@ -52,7 +56,9 @@ export type SlackConnectionCountAggregateOutputType = {
   id: number
   teamId: number
   teamName: number
-  botToken: number
+  encryptedBotToken: number
+  encryptionIv: number
+  encryptionTag: number
   botUserId: number
   scope: number
   createdAt: number
@@ -66,7 +72,9 @@ export type SlackConnectionMinAggregateInputType = {
   id?: true
   teamId?: true
   teamName?: true
-  botToken?: true
+  encryptedBotToken?: true
+  encryptionIv?: true
+  encryptionTag?: true
   botUserId?: true
   scope?: true
   createdAt?: true
@@ -78,7 +86,9 @@ export type SlackConnectionMaxAggregateInputType = {
   id?: true
   teamId?: true
   teamName?: true
-  botToken?: true
+  encryptedBotToken?: true
+  encryptionIv?: true
+  encryptionTag?: true
   botUserId?: true
   scope?: true
   createdAt?: true
@@ -90,7 +100,9 @@ export type SlackConnectionCountAggregateInputType = {
   id?: true
   teamId?: true
   teamName?: true
-  botToken?: true
+  encryptedBotToken?: true
+  encryptionIv?: true
+  encryptionTag?: true
   botUserId?: true
   scope?: true
   createdAt?: true
@@ -175,7 +187,9 @@ export type SlackConnectionGroupByOutputType = {
   id: string
   teamId: string
   teamName: string | null
-  botToken: string
+  encryptedBotToken: string
+  encryptionIv: string
+  encryptionTag: string
   botUserId: string | null
   scope: string | null
   createdAt: Date
@@ -208,7 +222,9 @@ export type SlackConnectionWhereInput = {
   id?: Prisma.StringFilter<"SlackConnection"> | string
   teamId?: Prisma.StringFilter<"SlackConnection"> | string
   teamName?: Prisma.StringNullableFilter<"SlackConnection"> | string | null
-  botToken?: Prisma.StringFilter<"SlackConnection"> | string
+  encryptedBotToken?: Prisma.StringFilter<"SlackConnection"> | string
+  encryptionIv?: Prisma.StringFilter<"SlackConnection"> | string
+  encryptionTag?: Prisma.StringFilter<"SlackConnection"> | string
   botUserId?: Prisma.StringNullableFilter<"SlackConnection"> | string | null
   scope?: Prisma.StringNullableFilter<"SlackConnection"> | string | null
   createdAt?: Prisma.DateTimeFilter<"SlackConnection"> | Date | string
@@ -221,7 +237,9 @@ export type SlackConnectionOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   teamId?: Prisma.SortOrder
   teamName?: Prisma.SortOrderInput | Prisma.SortOrder
-  botToken?: Prisma.SortOrder
+  encryptedBotToken?: Prisma.SortOrder
+  encryptionIv?: Prisma.SortOrder
+  encryptionTag?: Prisma.SortOrder
   botUserId?: Prisma.SortOrderInput | Prisma.SortOrder
   scope?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -238,7 +256,9 @@ export type SlackConnectionWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.SlackConnectionWhereInput[]
   NOT?: Prisma.SlackConnectionWhereInput | Prisma.SlackConnectionWhereInput[]
   teamName?: Prisma.StringNullableFilter<"SlackConnection"> | string | null
-  botToken?: Prisma.StringFilter<"SlackConnection"> | string
+  encryptedBotToken?: Prisma.StringFilter<"SlackConnection"> | string
+  encryptionIv?: Prisma.StringFilter<"SlackConnection"> | string
+  encryptionTag?: Prisma.StringFilter<"SlackConnection"> | string
   botUserId?: Prisma.StringNullableFilter<"SlackConnection"> | string | null
   scope?: Prisma.StringNullableFilter<"SlackConnection"> | string | null
   createdAt?: Prisma.DateTimeFilter<"SlackConnection"> | Date | string
@@ -250,7 +270,9 @@ export type SlackConnectionOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   teamId?: Prisma.SortOrder
   teamName?: Prisma.SortOrderInput | Prisma.SortOrder
-  botToken?: Prisma.SortOrder
+  encryptedBotToken?: Prisma.SortOrder
+  encryptionIv?: Prisma.SortOrder
+  encryptionTag?: Prisma.SortOrder
   botUserId?: Prisma.SortOrderInput | Prisma.SortOrder
   scope?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -268,7 +290,9 @@ export type SlackConnectionScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"SlackConnection"> | string
   teamId?: Prisma.StringWithAggregatesFilter<"SlackConnection"> | string
   teamName?: Prisma.StringNullableWithAggregatesFilter<"SlackConnection"> | string | null
-  botToken?: Prisma.StringWithAggregatesFilter<"SlackConnection"> | string
+  encryptedBotToken?: Prisma.StringWithAggregatesFilter<"SlackConnection"> | string
+  encryptionIv?: Prisma.StringWithAggregatesFilter<"SlackConnection"> | string
+  encryptionTag?: Prisma.StringWithAggregatesFilter<"SlackConnection"> | string
   botUserId?: Prisma.StringNullableWithAggregatesFilter<"SlackConnection"> | string | null
   scope?: Prisma.StringNullableWithAggregatesFilter<"SlackConnection"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"SlackConnection"> | Date | string
@@ -280,7 +304,9 @@ export type SlackConnectionCreateInput = {
   id?: string
   teamId: string
   teamName?: string | null
-  botToken: string
+  encryptedBotToken: string
+  encryptionIv: string
+  encryptionTag: string
   botUserId?: string | null
   scope?: string | null
   createdAt?: Date | string
@@ -292,7 +318,9 @@ export type SlackConnectionUncheckedCreateInput = {
   id?: string
   teamId: string
   teamName?: string | null
-  botToken: string
+  encryptedBotToken: string
+  encryptionIv: string
+  encryptionTag: string
   botUserId?: string | null
   scope?: string | null
   createdAt?: Date | string
@@ -304,7 +332,9 @@ export type SlackConnectionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   teamId?: Prisma.StringFieldUpdateOperationsInput | string
   teamName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  botToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedBotToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionIv?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionTag?: Prisma.StringFieldUpdateOperationsInput | string
   botUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   scope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -316,7 +346,9 @@ export type SlackConnectionUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   teamId?: Prisma.StringFieldUpdateOperationsInput | string
   teamName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  botToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedBotToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionIv?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionTag?: Prisma.StringFieldUpdateOperationsInput | string
   botUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   scope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -328,7 +360,9 @@ export type SlackConnectionCreateManyInput = {
   id?: string
   teamId: string
   teamName?: string | null
-  botToken: string
+  encryptedBotToken: string
+  encryptionIv: string
+  encryptionTag: string
   botUserId?: string | null
   scope?: string | null
   createdAt?: Date | string
@@ -340,7 +374,9 @@ export type SlackConnectionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   teamId?: Prisma.StringFieldUpdateOperationsInput | string
   teamName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  botToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedBotToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionIv?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionTag?: Prisma.StringFieldUpdateOperationsInput | string
   botUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   scope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -351,7 +387,9 @@ export type SlackConnectionUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   teamId?: Prisma.StringFieldUpdateOperationsInput | string
   teamName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  botToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedBotToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionIv?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionTag?: Prisma.StringFieldUpdateOperationsInput | string
   botUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   scope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -368,7 +406,9 @@ export type SlackConnectionCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   teamId?: Prisma.SortOrder
   teamName?: Prisma.SortOrder
-  botToken?: Prisma.SortOrder
+  encryptedBotToken?: Prisma.SortOrder
+  encryptionIv?: Prisma.SortOrder
+  encryptionTag?: Prisma.SortOrder
   botUserId?: Prisma.SortOrder
   scope?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -380,7 +420,9 @@ export type SlackConnectionMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   teamId?: Prisma.SortOrder
   teamName?: Prisma.SortOrder
-  botToken?: Prisma.SortOrder
+  encryptedBotToken?: Prisma.SortOrder
+  encryptionIv?: Prisma.SortOrder
+  encryptionTag?: Prisma.SortOrder
   botUserId?: Prisma.SortOrder
   scope?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -392,7 +434,9 @@ export type SlackConnectionMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   teamId?: Prisma.SortOrder
   teamName?: Prisma.SortOrder
-  botToken?: Prisma.SortOrder
+  encryptedBotToken?: Prisma.SortOrder
+  encryptionIv?: Prisma.SortOrder
+  encryptionTag?: Prisma.SortOrder
   botUserId?: Prisma.SortOrder
   scope?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -436,7 +480,9 @@ export type SlackConnectionCreateWithoutUserInput = {
   id?: string
   teamId: string
   teamName?: string | null
-  botToken: string
+  encryptedBotToken: string
+  encryptionIv: string
+  encryptionTag: string
   botUserId?: string | null
   scope?: string | null
   createdAt?: Date | string
@@ -447,7 +493,9 @@ export type SlackConnectionUncheckedCreateWithoutUserInput = {
   id?: string
   teamId: string
   teamName?: string | null
-  botToken: string
+  encryptedBotToken: string
+  encryptionIv: string
+  encryptionTag: string
   botUserId?: string | null
   scope?: string | null
   createdAt?: Date | string
@@ -474,7 +522,9 @@ export type SlackConnectionUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   teamId?: Prisma.StringFieldUpdateOperationsInput | string
   teamName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  botToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedBotToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionIv?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionTag?: Prisma.StringFieldUpdateOperationsInput | string
   botUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   scope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -485,7 +535,9 @@ export type SlackConnectionUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   teamId?: Prisma.StringFieldUpdateOperationsInput | string
   teamName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  botToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptedBotToken?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionIv?: Prisma.StringFieldUpdateOperationsInput | string
+  encryptionTag?: Prisma.StringFieldUpdateOperationsInput | string
   botUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   scope?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -498,7 +550,9 @@ export type SlackConnectionSelect<ExtArgs extends runtime.Types.Extensions.Inter
   id?: boolean
   teamId?: boolean
   teamName?: boolean
-  botToken?: boolean
+  encryptedBotToken?: boolean
+  encryptionIv?: boolean
+  encryptionTag?: boolean
   botUserId?: boolean
   scope?: boolean
   createdAt?: boolean
@@ -511,7 +565,9 @@ export type SlackConnectionSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   id?: boolean
   teamId?: boolean
   teamName?: boolean
-  botToken?: boolean
+  encryptedBotToken?: boolean
+  encryptionIv?: boolean
+  encryptionTag?: boolean
   botUserId?: boolean
   scope?: boolean
   createdAt?: boolean
@@ -524,7 +580,9 @@ export type SlackConnectionSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   id?: boolean
   teamId?: boolean
   teamName?: boolean
-  botToken?: boolean
+  encryptedBotToken?: boolean
+  encryptionIv?: boolean
+  encryptionTag?: boolean
   botUserId?: boolean
   scope?: boolean
   createdAt?: boolean
@@ -537,7 +595,9 @@ export type SlackConnectionSelectScalar = {
   id?: boolean
   teamId?: boolean
   teamName?: boolean
-  botToken?: boolean
+  encryptedBotToken?: boolean
+  encryptionIv?: boolean
+  encryptionTag?: boolean
   botUserId?: boolean
   scope?: boolean
   createdAt?: boolean
@@ -545,7 +605,7 @@ export type SlackConnectionSelectScalar = {
   userId?: boolean
 }
 
-export type SlackConnectionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "teamId" | "teamName" | "botToken" | "botUserId" | "scope" | "createdAt" | "updatedAt" | "userId", ExtArgs["result"]["slackConnection"]>
+export type SlackConnectionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "teamId" | "teamName" | "encryptedBotToken" | "encryptionIv" | "encryptionTag" | "botUserId" | "scope" | "createdAt" | "updatedAt" | "userId", ExtArgs["result"]["slackConnection"]>
 export type SlackConnectionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -565,7 +625,9 @@ export type $SlackConnectionPayload<ExtArgs extends runtime.Types.Extensions.Int
     id: string
     teamId: string
     teamName: string | null
-    botToken: string
+    encryptedBotToken: string
+    encryptionIv: string
+    encryptionTag: string
     botUserId: string | null
     scope: string | null
     createdAt: Date
@@ -998,7 +1060,9 @@ export interface SlackConnectionFieldRefs {
   readonly id: Prisma.FieldRef<"SlackConnection", 'String'>
   readonly teamId: Prisma.FieldRef<"SlackConnection", 'String'>
   readonly teamName: Prisma.FieldRef<"SlackConnection", 'String'>
-  readonly botToken: Prisma.FieldRef<"SlackConnection", 'String'>
+  readonly encryptedBotToken: Prisma.FieldRef<"SlackConnection", 'String'>
+  readonly encryptionIv: Prisma.FieldRef<"SlackConnection", 'String'>
+  readonly encryptionTag: Prisma.FieldRef<"SlackConnection", 'String'>
   readonly botUserId: Prisma.FieldRef<"SlackConnection", 'String'>
   readonly scope: Prisma.FieldRef<"SlackConnection", 'String'>
   readonly createdAt: Prisma.FieldRef<"SlackConnection", 'DateTime'>

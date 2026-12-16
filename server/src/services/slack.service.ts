@@ -1,5 +1,6 @@
 import { prisma } from "../config/prisma";
 import { env } from "../config/env";
+import { encryptSlackToken, decryptSlackToken } from "./slack-token.service";
 
 interface SlackApiResponse {
   ok: boolean;
@@ -56,7 +57,7 @@ export async function exchangeSlackCode(code: string) {
   };
 }
 
-// Save Slack workspace connection in PostgreSQL.
+// Encrypt and save Slack workspace connection in PostgreSQL.
 export async function saveSlackConnection(
   userId: string,
   connection: {
@@ -67,11 +68,23 @@ export async function saveSlackConnection(
     teamName: string | null;
   },
 ) {
+  const encrypted = encryptSlackToken(connection.botToken);
+
+  const safeConnection = {
+    encryptedBotToken: encrypted.encryptedBotToken,
+    encryptionIv: encrypted.encryptionIv,
+    encryptionTag: encrypted.encryptionTag,
+    botUserId: connection.botUserId,
+    scope: connection.scope,
+    teamId: connection.teamId,
+    teamName: connection.teamName,
+  };
+
   return prisma.slackConnection.upsert({
     where: { userId },
-    update: connection,
+    update: safeConnection,
     create: {
-      ...connection,
+      ...safeConnection,
       userId,
     },
   });
@@ -93,13 +106,16 @@ export async function sendSlackRateLimitNotification(
       where: { userId: senderId },
     });
 
-    // Use the connected workspace token, or the development fallback.
-    const botToken = connection?.botToken || env.SLACK_BOT_TOKEN;
-
-    if (!botToken) {
+    if (!connection) {
       console.log("Slack notification skipped: Slack is not connected.");
       return;
     }
+
+    const botToken = decryptSlackToken({
+      encryptedBotToken: connection.encryptedBotToken,
+      encryptionIv: connection.encryptionIv,
+      encryptionTag: connection.encryptionTag,
+    });
 
     const response = await fetch("https://slack.com/api/chat.postMessage", {
       method: "POST",

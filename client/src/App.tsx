@@ -60,6 +60,10 @@ function App() {
   const [gmailEmail, setGmailEmail] = useState("");
   const [gmailLoading, setGmailLoading] = useState(false);
 
+  const [slackConnected, setSlackConnected] = useState(false);
+  const [slackTeamName, setSlackTeamName] = useState("");
+  const [slackLoading, setSlackLoading] = useState(false);
+
   // Elasticsearch search states
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Email[] | null>(null);
@@ -114,6 +118,59 @@ async function connectGmail() {
   }
 }
 
+
+async function fetchSlackStatus() {
+  try {
+    const response = await api.get("/api/slack/status");
+
+    setSlackConnected(response.data.connected);
+    setSlackTeamName(response.data.data?.teamName || "");
+  } catch (error) {
+    console.error("Failed to fetch Slack status:", error);
+    setSlackConnected(false);
+    setSlackTeamName("");
+  }
+}
+
+async function connectSlack() {
+  try {
+    setSlackLoading(true);
+    setMessage("");
+
+    const response = await api.get("/api/slack/connect");
+
+    if (response.data?.authorizationUrl) {
+      window.location.href = response.data.authorizationUrl;
+    } else {
+      throw new Error("Slack authorization URL was not returned.");
+    }
+  } catch (error: any) {
+    setMessage(
+      error.response?.data?.message || "Could not connect Slack."
+    );
+    setSlackLoading(false);
+  }
+}
+
+async function disconnectSlack() {
+  try {
+    setSlackLoading(true);
+    setMessage("");
+
+    await api.delete("/api/slack/disconnect");
+
+    setSlackConnected(false);
+    setSlackTeamName("");
+    setMessage("Slack workspace disconnected successfully.");
+  } catch (error: any) {
+    setMessage(
+      error.response?.data?.message || "Could not disconnect Slack."
+    );
+  } finally {
+    setSlackLoading(false);
+  }
+}
+
   // Fetch all emails from backend
   async function fetchEmails(showLoader = false) {
     try {
@@ -149,8 +206,29 @@ async function connectGmail() {
     if (token && user) {
       fetchEmails(true);
       fetchGmailStatus();
+      fetchSlackStatus();
     }
   }, [token, user]);
+
+
+  useEffect(() => {
+  const url = new URL(window.location.href);
+  const slackResult = url.searchParams.get("slack");
+
+  if (slackResult === "connected") {
+    setMessage("Slack workspace connected successfully!");
+    if (token && user) {
+      fetchSlackStatus();
+    }
+  } else if (slackResult === "error") {
+    setMessage("Slack connection failed. Please try again.");
+  }
+
+  if (slackResult) {
+    url.searchParams.delete("slack");
+    window.history.replaceState({}, document.title, url.toString());
+  }
+}, []);
 
   // Elasticsearch live search with debounce
   useEffect(() => {
@@ -251,6 +329,9 @@ async function connectGmail() {
     setEmails([]);
     setSearchQuery("");
     setSearchResults(null);
+    setSlackConnected(false);
+    setSlackTeamName("");
+    setSlackLoading(false);
   }
 
   // Schedule emails
@@ -426,28 +507,18 @@ async function connectGmail() {
               <Mail />
             </div>
 
-            <span className="text-xl font-bold">
-              ReachInbox
-            </span>
+            <span className="text-xl font-bold">ReachInbox</span>
           </div>
 
           <div className="flex items-center gap-3">
             {user.avatar && (
-              <img
-                src={user.avatar}
-                alt=""
-                className="h-9 w-9 rounded-full"
-              />
+              <img src={user.avatar} alt="" className="h-9 w-9 rounded-full" />
             )}
 
             <div className="hidden sm:block">
-              <p className="text-sm font-medium">
-                {user.name}
-              </p>
+              <p className="text-sm font-medium">{user.name}</p>
 
-              <p className="text-xs text-slate-400">
-                {user.email}
-              </p>
+              <p className="text-xs text-slate-400">{user.email}</p>
             </div>
 
             <button
@@ -461,60 +532,95 @@ async function connectGmail() {
         </div>
       </header>
 
-      
-<main className="mx-auto max-w-7xl space-y-8 px-5 py-8">
-  {/* Dashboard heading */}
-  <div className="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h1 className="text-3xl font-bold">
-        Dashboard
-      </h1>
+      <main className="mx-auto max-w-7xl space-y-8 px-5 py-8">
+        {/* Dashboard heading */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold">Dashboard</h1>
 
-      <p className="mt-1 text-slate-400">
-        Manage your email campaigns.
-      </p>
-    </div>
+            <p className="mt-1 text-slate-400">Manage your email campaigns.</p>
+          </div>
 
-    <div className="flex flex-wrap items-center gap-3">
-      {/* Gmail connection status */}
-      <div className="rounded-lg border border-slate-700 px-4 py-2 text-sm">
-        {gmailConnected ? (
-          <span className="text-green-400">
-            Gmail connected: {gmailEmail}
-          </span>
-        ) : (
-          <span className="text-amber-400">
-            Gmail not connected
-          </span>
-        )}
-      </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Gmail connection status */}
+            <div className="rounded-lg border border-slate-700 px-4 py-2 text-sm">
+              {gmailConnected ? (
+                <span className="text-green-400">
+                  Gmail connected: {gmailEmail}
+                </span>
+              ) : (
+                <span className="text-amber-400">Gmail not connected</span>
+              )}
+            </div>
 
-      {/* Connect Gmail button */}
-      {!gmailConnected && (
-        <button
-          onClick={connectGmail}
-          disabled={gmailLoading}
-          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {gmailLoading ? "Connecting..." : "Connect Gmail"}
-        </button>
-      )}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-sm">
+              <div>
+                <h3 className="font-semibold text-white">
+                  Slack Integration
+                </h3>
 
-      {/* Refresh button */}
-      <button
-        onClick={() => fetchEmails()}
-        disabled={refreshing}
-        className="flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <RefreshCw
-          size={16}
-          className={refreshing ? "animate-spin" : ""}
-        />
+                <p className="text-sm text-slate-400">
+                  {slackConnected
+                    ? `Connected to ${slackTeamName || "Slack workspace"}`
+                    : "Connect Slack to receive notifications."}
+                </p>
 
-        {refreshing ? "Refreshing..." : "Refresh"}
-      </button>
-    </div>
-  </div>
+                <span
+                  className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-medium ${
+                    slackConnected
+                      ? "bg-green-100 text-green-700"
+                      : "bg-gray-100 text-gray-600"
+                  }`}
+                >
+                  {slackConnected ? "Connected" : "Not connected"}
+                </span>
+              </div>
+
+              {slackConnected ? (
+                <button
+                  onClick={disconnectSlack}
+                  disabled={slackLoading}
+                  className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                >
+                  {slackLoading ? "Please wait..." : "Disconnect Slack"}
+                </button>
+              ) : (
+                <button
+                  onClick={connectSlack}
+                  disabled={slackLoading}
+                  className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50"
+                >
+                  {slackLoading ? "Connecting..." : "Connect Slack"}
+                </button>
+              )}
+            </div>
+
+            {/* Connect Gmail button */}
+            {!gmailConnected && (
+              <button
+                onClick={connectGmail}
+                disabled={gmailLoading}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {gmailLoading ? "Connecting..." : "Connect Gmail"}
+              </button>
+            )}
+
+            {/* Refresh button */}
+            <button
+              onClick={() => fetchEmails()}
+              disabled={refreshing}
+              className="flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw
+                size={16}
+                className={refreshing ? "animate-spin" : ""}
+              />
+
+              {refreshing ? "Refreshing..." : "Refresh"}
+            </button>
+          </div>
+        </div>
 
         {/* Statistics */}
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -545,19 +651,12 @@ async function connectGmail() {
               className="rounded-xl border border-slate-800 bg-slate-900 p-5"
             >
               <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-400">
-                  {item.label}
-                </p>
+                <p className="text-sm text-slate-400">{item.label}</p>
 
-                <item.icon
-                  className="text-blue-400"
-                  size={20}
-                />
+                <item.icon className="text-blue-400" size={20} />
               </div>
 
-              <p className="mt-3 text-3xl font-bold">
-                {item.value}
-              </p>
+              <p className="mt-3 text-3xl font-bold">{item.value}</p>
             </div>
           ))}
         </section>
@@ -572,14 +671,11 @@ async function connectGmail() {
             <div className="flex items-center gap-2">
               <Plus className="text-blue-400" />
 
-              <h2 className="text-xl font-semibold">
-                Compose Email
-              </h2>
+              <h2 className="text-xl font-semibold">Compose Email</h2>
             </div>
 
             <label className="block text-sm text-slate-300">
               Recipients
-
               <textarea
                 value={recipient}
                 onChange={(e) => setRecipient(e.target.value)}
@@ -592,7 +688,6 @@ async function connectGmail() {
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">
               <Mail size={16} />
               Upload CSV
-
               <input
                 type="file"
                 accept=".csv,.txt"
@@ -603,7 +698,6 @@ async function connectGmail() {
 
             <label className="block text-sm text-slate-300">
               Subject
-
               <input
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
@@ -614,7 +708,6 @@ async function connectGmail() {
 
             <label className="block text-sm text-slate-300">
               Message
-
               <textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
@@ -626,7 +719,6 @@ async function connectGmail() {
 
             <label className="block text-sm text-slate-300">
               Schedule date and time
-
               <input
                 type="datetime-local"
                 value={scheduledAt}
@@ -644,36 +736,28 @@ async function connectGmail() {
               {loading ? "Processing..." : "Schedule Email"}
             </button>
 
-            {message && (
-              <p className="text-sm text-blue-300">
-                {message}
-              </p>
-            )}
+            {message && <p className="text-sm text-blue-300">{message}</p>}
           </form>
 
           {/* Email Activity */}
           <section className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-5">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold">
-                Email Activity
-              </h2>
+              <h2 className="text-xl font-semibold">Email Activity</h2>
 
               <div className="flex flex-wrap gap-2">
-                {["ALL", "SCHEDULED", "SENT", "FAILED"].map(
-                  (value) => (
-                    <button
-                      key={value}
-                      onClick={() => setTab(value)}
-                      className={`rounded-lg px-3 py-2 text-xs ${
-                        tab === value
-                          ? "bg-blue-600 text-white"
-                          : "bg-slate-800 text-slate-300"
-                      }`}
-                    >
-                      {value}
-                    </button>
-                  )
-                )}
+                {["ALL", "SCHEDULED", "SENT", "FAILED"].map((value) => (
+                  <button
+                    key={value}
+                    onClick={() => setTab(value)}
+                    className={`rounded-lg px-3 py-2 text-xs ${
+                      tab === value
+                        ? "bg-blue-600 text-white"
+                        : "bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    {value}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -694,9 +778,7 @@ async function connectGmail() {
             </div>
 
             {searching && (
-              <p className="mb-3 text-xs text-blue-400">
-                Searching emails...
-              </p>
+              <p className="mb-3 text-xs text-blue-400">Searching emails...</p>
             )}
 
             {/* Loading State */}
@@ -707,10 +789,7 @@ async function connectGmail() {
               </p>
             ) : visibleEmails.length === 0 ? (
               <div className="py-12 text-center text-slate-400">
-                <Clock
-                  className="mx-auto mb-3"
-                  size={30}
-                />
+                <Clock className="mx-auto mb-3" size={30} />
 
                 {searchQuery.trim()
                   ? "No matching emails found."
@@ -726,9 +805,7 @@ async function connectGmail() {
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate font-medium">
-                          {email.subject}
-                        </p>
+                        <p className="truncate font-medium">{email.subject}</p>
 
                         <p className="mt-1 truncate text-sm text-slate-400">
                           {email.recipient}
@@ -749,10 +826,7 @@ async function connectGmail() {
                     </div>
 
                     <p className="mt-3 text-xs text-slate-500">
-                      Scheduled:{" "}
-                      {new Date(
-                        email.scheduledAt
-                      ).toLocaleString()}
+                      Scheduled: {new Date(email.scheduledAt).toLocaleString()}
                     </p>
                   </div>
                 ))}

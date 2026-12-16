@@ -75,23 +75,26 @@ model Email {
   @@index([campaignId])
 }
 
-model SlackConnection {
-  id          String   @id @default(uuid())
-  teamId      String   @unique
-  teamName    String?
-  botToken    String
-  botUserId   String?
-  scope       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 
-  userId      String   @unique
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+model SlackConnection {
+  id                String   @id @default(uuid())
+  teamId            String   @unique
+  teamName          String?
+  encryptedBotToken String   @db.Text
+  encryptionIv      String
+  encryptionTag     String
+  botUserId         String?
+  scope             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 
 model GmailConnection {
-  id                    String   @id @default(uuid())
+  id                    String   @id @default("primary")
   email                 String   @unique
   encryptedRefreshToken String   @db.Text
   encryptionIv          String

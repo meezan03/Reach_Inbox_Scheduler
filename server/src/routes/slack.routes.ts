@@ -1,25 +1,34 @@
-import { Router } from "express";
+import { Router, Request, Response } from "express";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 import { env } from "../config/env";
 import { prisma } from "../config/prisma";
-import { getDevelopmentUser } from "../services/dev-user.service";
+import {
+  authenticateUser,
+  AuthenticatedRequest,
+} from "../middleware/auth.middleware";
+
 import {
   exchangeSlackCode,
   saveSlackConnection,
 } from "../services/slack.service";
 
 const router = Router();
-
 const STATE_MAX_AGE_MS = 10 * 60 * 1000;
+
+function frontendRedirect(status: "connected" | "error") {
+  const baseUrl = env.CLIENT_URL.replace(/\/+$/, "");
+  return `${baseUrl}/?slack=${status}`;
+}
 
 function createSignedState(userId: string): string {
   const payload = Buffer.from(
     JSON.stringify({
+      purpose: "slack-connect",
       userId,
       issuedAt: Date.now(),
       nonce: randomBytes(16).toString("hex"),
-    })
+    }),
   ).toString("base64url");
 
   const signature = createHmac("sha256", env.SLACK_CLIENT_SECRET)
@@ -31,15 +40,9 @@ function createSignedState(userId: string): string {
 
 function verifySignedState(state: string): { userId: string } {
   const [payload, signature] = state.split(".");
+  if (!payload || !signature) throw new Error("Invalid OAuth state");
 
-  if (!payload || !signature) {
-    throw new Error("Invalid OAuth state");
-  }
-
-  const expectedSignature = createHmac(
-    "sha256",
-    env.SLACK_CLIENT_SECRET
-  )
+  const expectedSignature = createHmac("sha256", env.SLACK_CLIENT_SECRET)
     .update(payload)
     .digest("hex");
 
@@ -50,20 +53,25 @@ function verifySignedState(state: string): { userId: string } {
     actualBuffer.length !== expectedBuffer.length ||
     !timingSafeEqual(actualBuffer, expectedBuffer)
   ) {
-    throw new Error("OAuth state signature is invalid");
+    throw new Error("Invalid OAuth state signature");
   }
 
   const data = JSON.parse(
-    Buffer.from(payload, "base64url").toString("utf8")
+    Buffer.from(payload, "base64url").toString("utf8"),
   ) as {
+    purpose: string;
     userId: string;
     issuedAt: number;
+    nonce: string;
   };
 
   const age = Date.now() - data.issuedAt;
 
   if (
+    data.purpose !== "slack-connect" ||
+    typeof data.userId !== "string" ||
     !data.userId ||
+    typeof data.nonce !== "string" ||
     !Number.isFinite(data.issuedAt) ||
     age < 0 ||
     age > STATE_MAX_AGE_MS
@@ -75,94 +83,99 @@ function verifySignedState(state: string): { userId: string } {
 }
 
 // GET /api/slack/connect
-router.get("/connect", async (_req, res) => {
-  try {
-    if (!env.SLACK_CLIENT_ID || !env.SLACK_CLIENT_SECRET) {
+router.get(
+  "/connect",
+  authenticateUser,
+  async (req: Request, res: Response) => {
+    try {
+      const userId = (req as AuthenticatedRequest).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
+      if (!env.SLACK_CLIENT_ID || !env.SLACK_CLIENT_SECRET) {
+        return res.status(500).json({
+          success: false,
+          message: "Slack OAuth credentials are not configured.",
+        });
+      }
+
+      const state = createSignedState(userId);
+      const authorizationUrl = new URL("https://slack.com/oauth/v2/authorize");
+
+      authorizationUrl.searchParams.set("client_id", env.SLACK_CLIENT_ID);
+      authorizationUrl.searchParams.set("scope", "chat:write");
+      authorizationUrl.searchParams.set("redirect_uri", env.SLACK_REDIRECT_URI);
+      authorizationUrl.searchParams.set("state", state);
+
+      return res.status(200).json({
+        success: true,
+        authorizationUrl: authorizationUrl.toString(),
+      });
+    } catch (error) {
+      console.error("Slack connect error:", error);
+
       return res.status(500).json({
         success: false,
-        message: "Slack OAuth credentials are not configured.",
+        message: "Could not start Slack connection.",
       });
     }
-
-    const user = await getDevelopmentUser();
-    const state = createSignedState(user.id);
-
-    const authorizationUrl = new URL(
-      "https://slack.com/oauth/v2/authorize"
-    );
-
-    authorizationUrl.searchParams.set("client_id", env.SLACK_CLIENT_ID);
-    authorizationUrl.searchParams.set("scope", "chat:write");
-    authorizationUrl.searchParams.set("redirect_uri", env.SLACK_REDIRECT_URI);
-    authorizationUrl.searchParams.set("state", state);
-
-    return res.redirect(authorizationUrl.toString());
-  } catch (error) {
-    console.error("Slack connect error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Could not start Slack authorization.",
-    });
-  }
-});
+  },
+);
 
 // GET /api/slack/callback
-router.get("/callback", async (req, res) => {
+router.get("/callback", async (req: Request, res: Response) => {
   try {
-    if (typeof req.query.error === "string") {
-      return res.status(400).json({
-        success: false,
-        message: `Slack authorization denied: ${req.query.error}`,
-      });
+    if (req.query.error) {
+      return res.redirect(frontendRedirect("error"));
     }
 
-    const code =
-      typeof req.query.code === "string" ? req.query.code : "";
+    const code = req.query.code;
+    const state = req.query.state;
 
-    const state =
-      typeof req.query.state === "string" ? req.query.state : "";
-
-    if (!code || !state) {
-      return res.status(400).json({
-        success: false,
-        message: "Missing Slack authorization code or state.",
-      });
+    if (typeof code !== "string" || typeof state !== "string") {
+      return res.redirect(frontendRedirect("error"));
     }
 
     const { userId } = verifySignedState(state);
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
+
+    if (!user) {
+      return res.redirect(frontendRedirect("error"));
+    }
+
     const connection = await exchangeSlackCode(code);
+    await saveSlackConnection(user.id, connection);
 
-    await saveSlackConnection(userId, connection);
-
-    return res.status(200).json({
-      success: true,
-      message: "Slack workspace connected successfully!",
-      data: {
-        teamId: connection.teamId,
-        teamName: connection.teamName,
-      },
-    });
+    return res.redirect(frontendRedirect("connected"));
   } catch (error) {
-    console.error("Slack callback error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Slack authorization failed.",
-    });
+    console.error("Slack OAuth callback error:", error);
+    return res.redirect(frontendRedirect("error"));
   }
 });
 
 // GET /api/slack/status
-router.get("/status", async (_req, res) => {
+router.get("/status", authenticateUser, async (req: Request, res: Response) => {
   try {
-    const user = await getDevelopmentUser();
+    const userId = (req as AuthenticatedRequest).userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
 
     const connection = await prisma.slackConnection.findUnique({
-      where: { userId: user.id },
+      where: { userId },
       select: {
         teamId: true,
         teamName: true,
@@ -184,5 +197,39 @@ router.get("/status", async (_req, res) => {
     });
   }
 });
+
+// DELETE /api/slack/disconnect
+router.delete(
+  "/disconnect",
+  authenticateUser,
+  async (req: Request, res: Response) => {
+    try {
+      const userId = (req as AuthenticatedRequest).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
+      await prisma.slackConnection.deleteMany({
+        where: { userId },
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Slack workspace disconnected.",
+      });
+    } catch (error) {
+      console.error("Slack disconnect error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Could not disconnect Slack.",
+      });
+    }
+  },
+);
 
 export default router;
