@@ -59,3 +59,8 @@ export type Email = Prisma.EmailModel
  * 
  */
 export type SlackConnection = Prisma.SlackConnectionModel
+/**
+ * Model GmailConnection
+ * 
+ */
+export type GmailConnection = Prisma.GmailConnectionModel

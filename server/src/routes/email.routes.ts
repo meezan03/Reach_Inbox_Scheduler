@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { prisma } from "../config/prisma";
 import { scheduleEmail } from "../queues/email.queue";
-import { getDevelopmentUser } from "../services/dev-user.service";
+import type { AuthenticatedRequest } from "../middleware/auth.middleware";
 
 const router = Router();
 
@@ -21,7 +21,7 @@ const createEmailSchema = z.object({
 });
 
 // POST /api/emails
-router.post("/", async (req, res) => {
+router.post("/", async (req: AuthenticatedRequest, res) => {
   let emailId: string | undefined;
   let queuedJob: Awaited<ReturnType<typeof scheduleEmail>> | undefined;
 
@@ -36,7 +36,14 @@ router.post("/", async (req, res) => {
       });
     }
 
-    const user = await getDevelopmentUser();
+    const userId = req.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
 
     // First persist the email in PostgreSQL.
     const email = await prisma.email.create({
@@ -45,7 +52,7 @@ router.post("/", async (req, res) => {
         subject: parsed.data.subject,
         body: parsed.data.body,
         scheduledAt: parsed.data.scheduledAt,
-        userId: user.id,
+        userId: userId,
         status: "SCHEDULED",
       },
     });
@@ -55,7 +62,7 @@ router.post("/", async (req, res) => {
     // Then create the corresponding delayed BullMQ job.
     queuedJob = await scheduleEmail({
       emailId: email.id,
-      senderId: user.id,
+      senderId: userId,
       recipient: email.recipient,
       subject: email.subject,
       body: email.body,
@@ -102,9 +109,16 @@ router.post("/", async (req, res) => {
 });
 
 // GET /api/emails/search?q=test&status=SENT
-router.get("/search", async (req, res) => {
+router.get("/search", async (req: AuthenticatedRequest, res) => {
   try {
-    const user = await getDevelopmentUser();
+    const userId = req.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
 
     const q = String(req.query.q || "");
     const status = req.query.status
@@ -120,7 +134,7 @@ router.get("/search", async (req, res) => {
       });
     }
 
-    const results = await searchEmails(user.id, q, status);
+    const results = await searchEmails(userId, q, status);
 
     return res.status(200).json({
       success: true,
@@ -138,13 +152,20 @@ router.get("/search", async (req, res) => {
 });
 
 // GET /api/emails
-router.get("/", async (_req, res) => {
+router.get("/", async (req: AuthenticatedRequest, res) => {
   try {
-    const user = await getDevelopmentUser();
+    const userId = req.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
 
     const emails = await prisma.email.findMany({
       where: {
-        userId: user.id,
+        userId: userId,
       },
       orderBy: {
         scheduledAt: "desc",

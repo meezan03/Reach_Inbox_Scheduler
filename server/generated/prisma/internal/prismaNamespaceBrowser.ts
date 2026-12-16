@@ -54,7 +54,8 @@ export const ModelName = {
   User: 'User',
   Campaign: 'Campaign',
   Email: 'Email',
-  SlackConnection: 'SlackConnection'
+  SlackConnection: 'SlackConnection',
+  GmailConnection: 'GmailConnection'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -130,6 +131,21 @@ export const SlackConnectionScalarFieldEnum = {
 } as const
 
 export type SlackConnectionScalarFieldEnum = (typeof SlackConnectionScalarFieldEnum)[keyof typeof SlackConnectionScalarFieldEnum]
+
+
+export const GmailConnectionScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  encryptedRefreshToken: 'encryptedRefreshToken',
+  encryptionIv: 'encryptionIv',
+  encryptionTag: 'encryptionTag',
+  scopes: 'scopes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  userId: 'userId'
+} as const
+
+export type GmailConnectionScalarFieldEnum = (typeof GmailConnectionScalarFieldEnum)[keyof typeof GmailConnectionScalarFieldEnum]
 
 
 export const SortOrder = {

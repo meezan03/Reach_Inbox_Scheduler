@@ -55,6 +55,11 @@ function App() {
   const [message, setMessage] = useState("");
   const [tab, setTab] = useState("ALL");
 
+  // Gmail connection states
+  const [gmailConnected, setGmailConnected] = useState(false);
+  const [gmailEmail, setGmailEmail] = useState("");
+  const [gmailLoading, setGmailLoading] = useState(false);
+
   // Elasticsearch search states
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Email[] | null>(null);
@@ -70,6 +75,44 @@ function App() {
     baseURL: API,
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
+
+// Check Gmail connection for the logged-in user
+async function fetchGmailStatus() {
+  try {
+    const response = await api.get("/api/gmail/status");
+
+    setGmailConnected(response.data.connected);
+    setGmailEmail(response.data.connection?.email || "");
+  } catch (error) {
+    console.error("Failed to check Gmail status:", error);
+    setGmailConnected(false);
+    setGmailEmail("");
+  }
+}
+
+// Start individual Gmail authorization
+async function connectGmail() {
+  try {
+    setGmailLoading(true);
+    setMessage("");
+
+    const response = await api.post("/api/gmail/connect");
+
+    if (response.data?.authorizationUrl) {
+      window.location.href = response.data.authorizationUrl;
+    } else {
+      throw new Error("Authorization URL was not returned.");
+    }
+  } catch (error: any) {
+    console.error("Gmail connection failed:", error);
+
+    setMessage(
+      error.response?.data?.message ||
+        "Unable to start Gmail connection.",
+    );
+    setGmailLoading(false);
+  }
+}
 
   // Fetch all emails from backend
   async function fetchEmails(showLoader = false) {
@@ -101,9 +144,11 @@ function App() {
   }
 
   // Initial email loading
+
   useEffect(() => {
     if (token && user) {
       fetchEmails(true);
+      fetchGmailStatus();
     }
   }, [token, user]);
 
@@ -416,32 +461,60 @@ function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-8 px-5 py-8">
-        {/* Dashboard heading */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-bold">
-              Dashboard
-            </h1>
+      
+<main className="mx-auto max-w-7xl space-y-8 px-5 py-8">
+  {/* Dashboard heading */}
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 className="text-3xl font-bold">
+        Dashboard
+      </h1>
 
-            <p className="mt-1 text-slate-400">
-              Manage your email campaigns.
-            </p>
-          </div>
+      <p className="mt-1 text-slate-400">
+        Manage your email campaigns.
+      </p>
+    </div>
 
-          <button
-            onClick={() => fetchEmails()}
-            disabled={refreshing}
-            className="flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <RefreshCw
-              size={16}
-              className={refreshing ? "animate-spin" : ""}
-            />
+    <div className="flex flex-wrap items-center gap-3">
+      {/* Gmail connection status */}
+      <div className="rounded-lg border border-slate-700 px-4 py-2 text-sm">
+        {gmailConnected ? (
+          <span className="text-green-400">
+            Gmail connected: {gmailEmail}
+          </span>
+        ) : (
+          <span className="text-amber-400">
+            Gmail not connected
+          </span>
+        )}
+      </div>
 
-            {refreshing ? "Refreshing..." : "Refresh"}
-          </button>
-        </div>
+      {/* Connect Gmail button */}
+      {!gmailConnected && (
+        <button
+          onClick={connectGmail}
+          disabled={gmailLoading}
+          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {gmailLoading ? "Connecting..." : "Connect Gmail"}
+        </button>
+      )}
+
+      {/* Refresh button */}
+      <button
+        onClick={() => fetchEmails()}
+        disabled={refreshing}
+        className="flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <RefreshCw
+          size={16}
+          className={refreshing ? "animate-spin" : ""}
+        />
+
+        {refreshing ? "Refreshing..." : "Refresh"}
+      </button>
+    </div>
+  </div>
 
         {/* Statistics */}
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

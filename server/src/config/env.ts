@@ -47,6 +47,15 @@ export const env = {
 
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || "",
 
+  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || "",
+
+  GMAIL_REDIRECT_URI:
+    process.env.GMAIL_REDIRECT_URI ||
+    "https://reachinbox-backend-ojbh.onrender.com/api/gmail/callback",
+
+  GMAIL_TOKEN_ENCRYPTION_KEY: process.env.GMAIL_TOKEN_ENCRYPTION_KEY || "",
+
+
   JWT_SECRET: process.env.JWT_SECRET || "",
 
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",

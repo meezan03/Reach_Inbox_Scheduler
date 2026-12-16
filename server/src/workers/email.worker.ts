@@ -82,7 +82,12 @@ export const emailWorker = new Worker<EmailJobData>(
     await syncEmailToSearch(emailId);
 
     try {
-      const result = await sendEmail(recipient, subject, body);
+      const result = await sendEmail(
+        recipient,
+        subject,
+        body,
+        job.data.senderId,
+      );
 
       await prisma.email.update({
         where: { id: emailId },

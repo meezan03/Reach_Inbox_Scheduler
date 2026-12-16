@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 
@@ -7,17 +6,20 @@ import emailRoutes from "./routes/email.routes";
 import slackRoutes from "./routes/slack.routes";
 import authRoutes from "./routes/auth.routes";
 
+import gmailRoutes from "./routes/gmail.routes";
+
+import { authenticateUser } from "./middleware/auth.middleware";
+
 import { env } from "./config/env";
 
 const app = express();
-
 
 // Middleware
 app.use(
   cors({
     origin: env.CLIENT_URL,
     credentials: true,
-  })
+  }),
 );
 
 app.use(express.json());
@@ -25,9 +27,10 @@ app.use(express.urlencoded({ extended: true }));
 
 // API routes
 app.use("/api/health", healthRoutes);
-app.use("/api/emails", emailRoutes);
+app.use("/api/emails", authenticateUser, emailRoutes);
 app.use("/api/slack", slackRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/gmail", gmailRoutes);
 
 // Root route
 app.get("/", (_req, res) => {

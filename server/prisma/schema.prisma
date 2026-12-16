@@ -34,6 +34,7 @@ model User {
   campaigns Campaign[]
   emails   Email[]
   slackConnection SlackConnection?
+  gmailConnection GmailConnection?
 }
 
 model Campaign {
@@ -86,4 +87,19 @@ model SlackConnection {
 
   userId      String   @unique
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+
+model GmailConnection {
+  id                    String   @id @default(uuid())
+  email                 String   @unique
+  encryptedRefreshToken String   @db.Text
+  encryptionIv          String
+  encryptionTag         String
+  scopes                String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

@@ -1,38 +1,128 @@
-import { Resend } from "resend";
-import { env } from "../config/env";
+import { google } from "googleapis";
 
-if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
-  throw new Error("RESEND_API_KEY and RESEND_FROM_EMAIL must be configured");
+import { prisma } from "../config/prisma";
+
+import { createGmailOAuthClient } from "./gmail-oauth.service";
+import { decryptRefreshToken } from "./gmail-token.service";
+
+function encodeHeader(value: string): string {
+  return `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
 }
 
-const resend = new Resend(env.RESEND_API_KEY);
+function validateHeader(value: string, field: string) {
+  if (!value || /[\r\n]/.test(value)) {
+    throw new Error(`Invalid email ${field}.`);
+  }
+}
 
 export async function sendEmail(
   recipient: string,
   subject: string,
   body: string,
+  senderId: string,
 ) {
-  const { data, error } = await resend.emails.send({
-    from: env.RESEND_FROM_EMAIL,
-    to: recipient,
-    subject,
-    text: body,
+  validateHeader(recipient, "recipient");
+  validateHeader(subject, "subject");
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+    throw new Error("Invalid recipient email address.");
+  }
+
+  const connection = await prisma.gmailConnection.findUnique({
+    where: { userId: senderId },
   });
 
-  if (error) {
-    throw new Error(`Resend email failed: ${error.message}`);
+  if (!connection) {
+    throw new Error(
+      "Gmail is not connected for this ReachInbox user. Connect your Gmail account first.",
+    );
+  }
+
+  const refreshToken = decryptRefreshToken({
+    encryptedRefreshToken: connection.encryptedRefreshToken,
+    encryptionIv: connection.encryptionIv,
+    encryptionTag: connection.encryptionTag,
+  });
+
+  const oauth2Client = createGmailOAuthClient();
+
+  oauth2Client.setCredentials({
+    refresh_token: refreshToken,
+  });
+
+  const gmail = google.gmail({
+    version: "v1",
+    auth: oauth2Client,
+  });
+
+  const encodedBody = Buffer.from(body, "utf8").toString("base64");
+
+  const mimeMessage = [
+    `From: ${connection.email}`,
+    `To: ${recipient}`,
+    `Subject: ${encodeHeader(subject)}`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    encodedBody,
+  ].join("\r\n");
+
+  const raw = Buffer.from(mimeMessage, "utf8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+  const response = await gmail.users.messages.send({
+    userId: "me",
+    requestBody: { raw },
+  });
+
+  if (!response.data.id) {
+    throw new Error("Gmail API did not return a message ID.");
   }
 
   return {
-    messageId: data?.id,
+    messageId: response.data.id,
     previewUrl: null,
   };
 }
 
-export async function verifyEmailService() {
-  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
-    throw new Error("Resend configuration is missing");
-  }
+export async function verifyEmailService(senderId: string): Promise<boolean> {
+  try {
+    const connection = await prisma.gmailConnection.findUnique({
+      where: { userId: senderId },
+    });
 
-  console.log("Resend email service configured successfully!");
+    if (!connection) return false;
+
+    const refreshToken = decryptRefreshToken({
+      encryptedRefreshToken: connection.encryptedRefreshToken,
+      encryptionIv: connection.encryptionIv,
+      encryptionTag: connection.encryptionTag,
+    });
+
+    const oauth2Client = createGmailOAuthClient();
+
+    oauth2Client.setCredentials({
+      refresh_token: refreshToken,
+    });
+
+    const gmail = google.gmail({
+      version: "v1",
+      auth: oauth2Client,
+    });
+
+    await gmail.users.getProfile({ userId: "me" });
+
+    return true;
+  } catch (error) {
+    console.error(
+      "Gmail service verification failed:",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+
+    return false;
+  }
 }
