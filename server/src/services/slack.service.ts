@@ -95,11 +95,11 @@ export async function sendSlackRateLimitNotification(
   senderId: string,
   emailId: string,
   retryAfterMs: number,
-): Promise<void> {
+): Promise<boolean> {
   try {
     if (!env.SLACK_NOTIFICATION_CHANNEL_ID) {
       console.log("Slack notification skipped: channel ID missing.");
-      return;
+      return false;
     }
 
     const connection = await prisma.slackConnection.findUnique({
@@ -108,7 +108,7 @@ export async function sendSlackRateLimitNotification(
 
     if (!connection) {
       console.log("Slack notification skipped: Slack is not connected.");
-      return;
+      return false;
     }
 
     const botToken = decryptSlackToken({
@@ -142,13 +142,15 @@ export async function sendSlackRateLimitNotification(
         "Slack notification failed:",
         result.error || response.statusText,
       );
-      return;
+      return false;
     }
 
     console.log("Slack rate-limit notification sent successfully.");
+    return true;
   } catch (error) {
     // Slack failures must never interrupt email processing.
     console.error("Slack notification error:", error);
+    return false;
   }
 }
 

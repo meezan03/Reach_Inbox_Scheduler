@@ -102,3 +102,31 @@ export async function checkEmailRateLimit(
 export async function closeRateLimitConnection() {
   await redis.quit();
 }
+
+
+const SLACK_NOTIFICATION_TTL_SECONDS = 60 * 60;
+
+// Atomically claim one Slack notification per email job.
+export async function claimSlackNotification(
+  emailId: string,
+): Promise<boolean> {
+  const result = await redis.set(
+    `reachinbox:slack-notification:rate-limit:${emailId}`,
+    "sent",
+    "EX",
+    SLACK_NOTIFICATION_TTL_SECONDS,
+    "NX",
+  );
+
+  return result === "OK";
+}
+
+// Release the claim if Slack delivery fails.
+export async function releaseSlackNotification(
+  emailId: string,
+): Promise<void> {
+  await redis.del(
+    `reachinbox:slack-notification:rate-limit:${emailId}`,
+  );
+}
+

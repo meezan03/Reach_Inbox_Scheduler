@@ -12,6 +12,7 @@ import {
   exchangeSlackCode,
   saveSlackConnection,
   sendSlackTestNotification,
+  sendSlackRateLimitNotification,
 } from "../services/slack.service";
 
 const router = Router();
@@ -257,6 +258,46 @@ router.post(
       return res.status(500).json({
         success: false,
         message: "Could not test Slack notification.",
+      });
+    }
+  },
+);
+
+// POST /api/slack/test-rate-limit
+router.post(
+  "/test-rate-limit",
+  authenticateUser,
+  async (req: Request, res: Response) => {
+    try {
+      const userId = (req as AuthenticatedRequest).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
+      const testEmailId = `slack-test-${Date.now()}`;
+
+      const delivered = await sendSlackRateLimitNotification(
+        userId,
+        testEmailId,
+        60000,
+      );
+
+      return res.status(delivered ? 200 : 400).json({
+        success: delivered,
+        message: delivered
+          ? "Automatic rate-limit Slack notification test successful."
+          : "Rate-limit Slack notification test failed.",
+      });
+    } catch (error) {
+      console.error("Slack rate-limit test error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Could not test rate-limit Slack notification.",
       });
     }
   },

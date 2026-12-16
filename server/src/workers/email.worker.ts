@@ -1,3 +1,4 @@
+
 import { sendSlackRateLimitNotification } from "../services/slack.service";
 import { DelayedError, Worker } from "bullmq";
 import { prisma } from "../config/prisma";
@@ -5,7 +6,11 @@ import { redisConnection } from "../config/redis";
 import { env } from "../config/env";
 import { sendEmail } from "../services/mail.service";
 import type { EmailJobData } from "../queues/email.queue";
-import { checkEmailRateLimit } from "../services/rate-limit.service";
+import {
+  checkEmailRateLimit,
+  claimSlackNotification,
+  releaseSlackNotification,
+} from "../services/rate-limit.service";
 import { indexEmail } from "../services/elasticsearch.service";
 
 // Best-effort Elasticsearch synchronization.
@@ -37,7 +42,10 @@ export const emailWorker = new Worker<EmailJobData>(
     console.log("WORKER PICKED JOB:", emailId);
     console.log("CHECKING RATE LIMIT...");
 
-    const rateLimit = await checkEmailRateLimit(job.data.senderId, emailId);
+    const rateLimit = await checkEmailRateLimit(
+      job.data.senderId,
+      emailId,
+    );
 
     console.log("RATE LIMIT DECISION:", rateLimit);
 
@@ -48,11 +56,32 @@ export const emailWorker = new Worker<EmailJobData>(
         `Rate limit reached. Rescheduling email ${emailId} for ${new Date(retryAt).toISOString()}`,
       );
 
-      await sendSlackRateLimitNotification(
-        job.data.senderId,
-        emailId,
-        rateLimit.retryAfterMs,
-      );
+      // Prevent duplicate Slack notifications for the same email job.
+      try {
+        const shouldNotify = await claimSlackNotification(emailId);
+
+        if (shouldNotify) {
+          const delivered = await sendSlackRateLimitNotification(
+            job.data.senderId,
+            emailId,
+            rateLimit.retryAfterMs,
+          );
+
+          if (!delivered) {
+            await releaseSlackNotification(emailId);
+          }
+        } else {
+          console.log(
+            `Duplicate Slack notification suppressed for email ${emailId}.`,
+          );
+        }
+      } catch (notificationError) {
+        // Slack notification failures must never interrupt email rescheduling.
+        console.error(
+          "Slack notification deduplication failed:",
+          notificationError,
+        );
+      }
 
       await job.moveToDelayed(retryAt, job.token!);
       throw new DelayedError();
