@@ -11,6 +11,7 @@ import {
 import {
   exchangeSlackCode,
   saveSlackConnection,
+  sendSlackTestNotification,
 } from "../services/slack.service";
 
 const router = Router();
@@ -227,6 +228,35 @@ router.delete(
       return res.status(500).json({
         success: false,
         message: "Could not disconnect Slack.",
+      });
+    }
+  },
+);
+
+// POST /api/slack/test
+router.post(
+  "/test",
+  authenticateUser,
+  async (req: Request, res: Response) => {
+    try {
+      const userId = (req as AuthenticatedRequest).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
+      const result = await sendSlackTestNotification(userId);
+
+      return res.status(result.success ? 200 : 400).json(result);
+    } catch (error) {
+      console.error("Slack test route error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Could not test Slack notification.",
       });
     }
   },

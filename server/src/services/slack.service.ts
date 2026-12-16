@@ -151,3 +151,76 @@ export async function sendSlackRateLimitNotification(
     console.error("Slack notification error:", error);
   }
 }
+
+
+// Send a test notification to verify Slack delivery.
+export async function sendSlackTestNotification(
+  userId: string,
+): Promise<{ success: boolean; message: string }> {
+  try {
+    if (!env.SLACK_NOTIFICATION_CHANNEL_ID) {
+      return {
+        success: false,
+        message: "Slack notification channel is not configured.",
+      };
+    }
+
+    const connection = await prisma.slackConnection.findUnique({
+      where: { userId },
+    });
+
+    if (!connection) {
+      return {
+        success: false,
+        message: "Please connect your Slack workspace first.",
+      };
+    }
+
+    const botToken = decryptSlackToken({
+      encryptedBotToken: connection.encryptedBotToken,
+      encryptionIv: connection.encryptionIv,
+      encryptionTag: connection.encryptionTag,
+    });
+
+    const response = await fetch("https://slack.com/api/chat.postMessage", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${botToken}`,
+        "Content-Type": "application/json; charset=utf-8",
+      },
+      body: JSON.stringify({
+        channel: env.SLACK_NOTIFICATION_CHANNEL_ID,
+        text:
+          "✅ *ReachInbox Slack Integration Test*\n" +
+          "Your Slack workspace is successfully connected. " +
+          "Notifications are ready to be delivered.",
+        unfurl_links: false,
+      }),
+    });
+
+    const result = (await response.json()) as SlackApiResponse;
+
+    if (!response.ok || !result.ok) {
+      console.error("Slack test notification failed:", result.error);
+
+      return {
+        success: false,
+        message: result.error || "Slack message delivery failed.",
+      };
+    }
+
+    console.log("Slack test notification sent successfully.");
+
+    return {
+      success: true,
+      message: "Test notification sent successfully.",
+    };
+  } catch (error) {
+    console.error("Slack test notification error:", error);
+
+    return {
+      success: false,
+      message: "Could not send Slack test notification.",
+    };
+  }
+}
