@@ -1,0 +1,2 @@
+ALTER TABLE "GmailConnection"
+ALTER COLUMN "id" DROP DEFAULT;

@@ -94,7 +94,7 @@ model SlackConnection {
 
 
 model GmailConnection {
-  id                    String   @id @default("primary")
+  id                    String   @id @default(uuid())
   email                 String   @unique
   encryptedRefreshToken String   @db.Text
   encryptionIv          String
