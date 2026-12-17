@@ -1,0 +1,92 @@
+
+:root {
+  font-family: Inter, Arial, sans-serif;
+  color: #1f2937;
+  background: #f8fafc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  line-height: 1.75;
+}
+
+.legal-header {
+  background: #111827;
+  color: white;
+  padding: 22px 7%;
+}
+
+.legal-header a {
+  color: white;
+  text-decoration: none;
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.legal-container {
+  width: min(900px, 92%);
+  margin: 55px auto;
+  background: white;
+  padding: 45px;
+  border-radius: 14px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.05);
+}
+
+.legal-container h1 {
+  font-size: 34px;
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.legal-container h2 {
+  font-size: 20px;
+  color: #111827;
+  margin-top: 32px;
+}
+
+.legal-container p,
+.legal-container li {
+  color: #4b5563;
+}
+
+.legal-container a {
+  color: #2563eb;
+  overflow-wrap: anywhere;
+}
+
+.legal-updated {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.legal-footer {
+  background: #111827;
+  color: #d1d5db;
+  padding: 28px 7%;
+  text-align: center;
+}
+
+.legal-footer a {
+  color: white;
+  margin: 0 12px;
+  text-decoration: none;
+}
+
+.legal-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .legal-container {
+    padding: 25px 20px;
+    margin: 25px auto;
+  }
+
+  .legal-container h1 {
+    font-size: 27px;
+  }
+}
