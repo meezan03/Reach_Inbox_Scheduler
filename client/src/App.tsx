@@ -20,6 +20,8 @@ import {
   Search,
 } from "lucide-react";
 
+import LegalFooter from "./components/LegalFooter";
+
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 interface User {
@@ -60,6 +62,7 @@ function App() {
   const [gmailEmail, setGmailEmail] = useState("");
   const [gmailLoading, setGmailLoading] = useState(false);
 
+  // Slack connection states
   const [slackConnected, setSlackConnected] = useState(false);
   const [slackTeamName, setSlackTeamName] = useState("");
   const [slackLoading, setSlackLoading] = useState(false);
@@ -80,96 +83,98 @@ function App() {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
 
-// Check Gmail connection for the logged-in user
-async function fetchGmailStatus() {
-  try {
-    const response = await api.get("/api/gmail/status");
+  // Check Gmail connection for the logged-in user
+  async function fetchGmailStatus() {
+    try {
+      const response = await api.get("/api/gmail/status");
 
-    setGmailConnected(response.data.connected);
-    setGmailEmail(response.data.connection?.email || "");
-  } catch (error) {
-    console.error("Failed to check Gmail status:", error);
-    setGmailConnected(false);
-    setGmailEmail("");
-  }
-}
-
-// Start individual Gmail authorization
-async function connectGmail() {
-  try {
-    setGmailLoading(true);
-    setMessage("");
-
-    const response = await api.post("/api/gmail/connect");
-
-    if (response.data?.authorizationUrl) {
-      window.location.href = response.data.authorizationUrl;
-    } else {
-      throw new Error("Authorization URL was not returned.");
+      setGmailConnected(response.data.connected);
+      setGmailEmail(response.data.connection?.email || "");
+    } catch (error) {
+      console.error("Failed to check Gmail status:", error);
+      setGmailConnected(false);
+      setGmailEmail("");
     }
-  } catch (error: any) {
-    console.error("Gmail connection failed:", error);
-
-    setMessage(
-      error.response?.data?.message ||
-        "Unable to start Gmail connection.",
-    );
-    setGmailLoading(false);
   }
-}
 
+  // Start individual Gmail authorization
+  async function connectGmail() {
+    try {
+      setGmailLoading(true);
+      setMessage("");
 
-async function fetchSlackStatus() {
-  try {
-    const response = await api.get("/api/slack/status");
+      const response = await api.post("/api/gmail/connect");
 
-    setSlackConnected(response.data.connected);
-    setSlackTeamName(response.data.data?.teamName || "");
-  } catch (error) {
-    console.error("Failed to fetch Slack status:", error);
-    setSlackConnected(false);
-    setSlackTeamName("");
-  }
-}
+      if (response.data?.authorizationUrl) {
+        window.location.href = response.data.authorizationUrl;
+      } else {
+        throw new Error("Authorization URL was not returned.");
+      }
+    } catch (error: any) {
+      console.error("Gmail connection failed:", error);
 
-async function connectSlack() {
-  try {
-    setSlackLoading(true);
-    setMessage("");
-
-    const response = await api.get("/api/slack/connect");
-
-    if (response.data?.authorizationUrl) {
-      window.location.href = response.data.authorizationUrl;
-    } else {
-      throw new Error("Slack authorization URL was not returned.");
+      setMessage(
+        error.response?.data?.message ||
+          "Unable to start Gmail connection."
+      );
+      setGmailLoading(false);
     }
-  } catch (error: any) {
-    setMessage(
-      error.response?.data?.message || "Could not connect Slack."
-    );
-    setSlackLoading(false);
   }
-}
 
-async function disconnectSlack() {
-  try {
-    setSlackLoading(true);
-    setMessage("");
+  // Check Slack connection
+  async function fetchSlackStatus() {
+    try {
+      const response = await api.get("/api/slack/status");
 
-    await api.delete("/api/slack/disconnect");
-
-    setSlackConnected(false);
-    setSlackTeamName("");
-    setMessage("Slack workspace disconnected successfully.");
-  } catch (error: any) {
-    setMessage(
-      error.response?.data?.message || "Could not disconnect Slack."
-    );
-  } finally {
-    setSlackLoading(false);
+      setSlackConnected(response.data.connected);
+      setSlackTeamName(response.data.data?.teamName || "");
+    } catch (error) {
+      console.error("Failed to fetch Slack status:", error);
+      setSlackConnected(false);
+      setSlackTeamName("");
+    }
   }
-}
+
+  // Start Slack authorization
+  async function connectSlack() {
+    try {
+      setSlackLoading(true);
+      setMessage("");
+
+      const response = await api.get("/api/slack/connect");
+
+      if (response.data?.authorizationUrl) {
+        window.location.href = response.data.authorizationUrl;
+      } else {
+        throw new Error("Slack authorization URL was not returned.");
+      }
+    } catch (error: any) {
+      setMessage(
+        error.response?.data?.message || "Could not connect Slack."
+      );
+      setSlackLoading(false);
+    }
+  }
+
+  // Disconnect Slack
+  async function disconnectSlack() {
+    try {
+      setSlackLoading(true);
+      setMessage("");
+
+      await api.delete("/api/slack/disconnect");
+
+      setSlackConnected(false);
+      setSlackTeamName("");
+      setMessage("Slack workspace disconnected successfully.");
+    } catch (error: any) {
+      setMessage(
+        error.response?.data?.message || "Could not disconnect Slack."
+      );
+    } finally {
+      setSlackLoading(false);
+    }
+  }
 
   // Fetch all emails from backend
   async function fetchEmails(showLoader = false) {
@@ -200,8 +205,7 @@ async function disconnectSlack() {
     }
   }
 
-  // Initial email loading
-
+  // Initial email and integration loading
   useEffect(() => {
     if (token && user) {
       fetchEmails(true);
@@ -210,25 +214,26 @@ async function disconnectSlack() {
     }
   }, [token, user]);
 
-
+  // Handle Slack OAuth callback
   useEffect(() => {
-  const url = new URL(window.location.href);
-  const slackResult = url.searchParams.get("slack");
+    const url = new URL(window.location.href);
+    const slackResult = url.searchParams.get("slack");
 
-  if (slackResult === "connected") {
-    setMessage("Slack workspace connected successfully!");
-    if (token && user) {
-      fetchSlackStatus();
+    if (slackResult === "connected") {
+      setMessage("Slack workspace connected successfully!");
+
+      if (token && user) {
+        fetchSlackStatus();
+      }
+    } else if (slackResult === "error") {
+      setMessage("Slack connection failed. Please try again.");
     }
-  } else if (slackResult === "error") {
-    setMessage("Slack connection failed. Please try again.");
-  }
 
-  if (slackResult) {
-    url.searchParams.delete("slack");
-    window.history.replaceState({}, document.title, url.toString());
-  }
-}, []);
+    if (slackResult) {
+      url.searchParams.delete("slack");
+      window.history.replaceState({}, document.title, url.toString());
+    }
+  }, []);
 
   // Elasticsearch live search with debounce
   useEffect(() => {
@@ -310,6 +315,16 @@ async function disconnectSlack() {
         JSON.stringify(loggedInUser)
       );
 
+      // Reset previous account's integration states
+      setGmailConnected(false);
+      setGmailEmail("");
+      setGmailLoading(false);
+
+      setSlackConnected(false);
+      setSlackTeamName("");
+      setSlackLoading(false);
+
+      // Set the newly authenticated user
       setToken(jwtToken);
       setUser(loggedInUser);
       setMessage("");
@@ -326,12 +341,29 @@ async function disconnectSlack() {
 
     setToken("");
     setUser(null);
+
+    // Clear emails and search
     setEmails([]);
     setSearchQuery("");
     setSearchResults(null);
+
+    // Clear Gmail connection state
+    setGmailConnected(false);
+    setGmailEmail("");
+    setGmailLoading(false);
+
+    // Clear Slack connection state
     setSlackConnected(false);
     setSlackTeamName("");
     setSlackLoading(false);
+
+    // Clear compose form
+    setRecipient("");
+    setSubject("");
+    setBody("");
+    setScheduledAt("");
+
+    setMessage("");
   }
 
   // Schedule emails
@@ -458,47 +490,51 @@ async function disconnectSlack() {
   // Login screen
   if (!user) {
     return (
-      <main className="min-h-screen flex items-center justify-center px-5">
-        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center shadow-2xl">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600">
-            <Mail size={28} />
-          </div>
+      <div className="flex min-h-screen flex-col">
+        <main className="flex flex-1 items-center justify-center px-5">
+          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center shadow-2xl">
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600">
+              <Mail size={28} />
+            </div>
 
-          <h1 className="text-3xl font-bold">
-            ReachInbox
-          </h1>
+            <h1 className="text-3xl font-bold">
+              ReachInbox
+            </h1>
 
-          <p className="mt-3 mb-8 text-slate-400">
-            Schedule and manage your emails effortlessly.
-          </p>
-
-          <div className="flex justify-center">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={() => setMessage("Google login failed.")}
-              theme="filled_blue"
-              shape="rectangular"
-              text="signin_with"
-            />
-          </div>
-
-          {message && (
-            <p className="mt-5 text-sm text-red-400">
-              {message}
+            <p className="mt-3 mb-8 text-slate-400">
+              Schedule and manage your emails effortlessly.
             </p>
-          )}
 
-          <p className="mt-8 text-xs text-slate-500">
-            Secure Google authentication
-          </p>
-        </div>
-      </main>
+            <div className="flex justify-center">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setMessage("Google login failed.")}
+                theme="filled_blue"
+                shape="rectangular"
+                text="signin_with"
+              />
+            </div>
+
+            {message && (
+              <p className="mt-5 text-sm text-red-400">
+                {message}
+              </p>
+            )}
+
+            <p className="mt-8 text-xs text-slate-500">
+              Secure Google authentication
+            </p>
+          </div>
+        </main>
+
+        <LegalFooter />
+      </div>
     );
   }
 
   // Main dashboard
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       {/* Header */}
       <header className="border-b border-slate-800 bg-slate-900/80">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
@@ -517,7 +553,6 @@ async function disconnectSlack() {
 
             <div className="hidden sm:block">
               <p className="text-sm font-medium">{user.name}</p>
-
               <p className="text-xs text-slate-400">{user.email}</p>
             </div>
 
@@ -532,12 +567,11 @@ async function disconnectSlack() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-8 px-5 py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-5 py-8">
         {/* Dashboard heading */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-3xl font-bold">Dashboard</h1>
-
             <p className="mt-1 text-slate-400">Manage your email campaigns.</p>
           </div>
 
@@ -553,6 +587,7 @@ async function disconnectSlack() {
               )}
             </div>
 
+            {/* Slack integration */}
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-sm">
               <div>
                 <h3 className="font-semibold text-white">
@@ -652,7 +687,6 @@ async function disconnectSlack() {
             >
               <div className="flex items-center justify-between">
                 <p className="text-sm text-slate-400">{item.label}</p>
-
                 <item.icon className="text-blue-400" size={20} />
               </div>
 
@@ -670,7 +704,6 @@ async function disconnectSlack() {
           >
             <div className="flex items-center gap-2">
               <Plus className="text-blue-400" />
-
               <h2 className="text-xl font-semibold">Compose Email</h2>
             </div>
 
@@ -732,7 +765,6 @@ async function disconnectSlack() {
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 font-semibold hover:bg-blue-500 disabled:opacity-50"
             >
               <Send size={17} />
-
               {loading ? "Processing..." : "Schedule Email"}
             </button>
 
@@ -835,6 +867,8 @@ async function disconnectSlack() {
           </section>
         </section>
       </main>
+
+      <LegalFooter />
     </div>
   );
 }
